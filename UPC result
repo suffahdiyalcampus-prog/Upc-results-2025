@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPC 2025 - Admission Test Result</title>
+    <style>
+        :root {
+            --primary-blue: #003366;
+            --success-green: #28a745;
+            --danger-red: #dc3545;
+            --light-gray: #f8f9fa;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #e9ecef; margin: 0; padding: 20px; }
+        .search-container { max-width: 600px; margin: 40px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; }
+        .search-box { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+        input { padding: 12px; border: 2px solid #ddd; border-radius: 4px; width: 60%; font-size: 16px; }
+        button { padding: 12px 25px; background: var(--primary-blue); color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        
+        .result-card { max-width: 800px; margin: 20px auto; background: white; padding: 40px; border-radius: 5px; box-shadow: 0 0 20px rgba(0,0,0,0.05); display: none; }
+        .header { text-align: center; border-bottom: 2px solid #000; margin-bottom: 20px; padding-bottom: 10px; }
+        .student-info { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; font-size: 18px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #dee2e6; padding: 12px; text-align: center; }
+        th { background-color: var(--light-gray); }
+        
+        .status-pass { color: var(--success-green); font-weight: bold; }
+        .status-fail { color: var(--danger-red); font-weight: bold; }
+        .final-badge { font-size: 24px; margin-top: 30px; padding: 15px; border-radius: 4px; text-align: center; }
+        .selected { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .not-selected { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        @media print { .search-container { display: none; } .result-card { box-shadow: none; border: none; display: block !important; } }
+    </style>
+</head>
+<body>
+
+<div class="search-container">
+    <h2>RESULT OF ADMISSION TEST (UPC 2025)</h2>
+    <p>Please enter your Roll Number to view the Award Sheet</p>
+    <div class="search-box">
+        <input type="number" id="rollInput" placeholder="e.g. 1001">
+        <button onclick="findResult()">VIEW RESULT</button>
+    </div>
+</div>
+
+<div id="resultCard" class="result-card">
+    <div class="header">
+        <h1>AWARD SHEET</h1>
+        <h3>UNIVERSITY PREPARATORY COLLEGE (UPC 2025)</h3>
+    </div>
+
+    <div class="student-info">
+        <div><strong>Name:</strong> <span id="resName"></span></div>
+        <div style="text-align: right;"><strong>Roll No:</strong> <span id="resRoll"></span></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>SUBJECT</th>
+                <th>Short (30)</th>
+                <th>Long (25)</th>
+                <th>Prac (20)</th>
+                <th>Total (75)</th>
+                <th>STATUS</th>
+            </tr>
+        </thead>
+        <tbody id="marksBody"></tbody>
+        <tfoot>
+            <tr style="font-weight: bold; background: #eee;">
+                <td colspan="4" style="text-align: right;">GRAND TOTAL</td>
+                <td id="grandTotal"></td>
+                <td id="overallStatus"></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div id="finalBadge" class="final-badge"></div>
+</div>
+
+<script>
+// Data extracted directly from the provided PDF sources
+const database = {
+    "1001": { name: "Ali Hussain", p_s: 30, p_l: 18, p_p: 7, c_s: 18, c_l: 20, c_p: 12, total: 105, final: "SELECTED" },
+    "1002": { name: "Habiba Akram", p_s: 12, p_l: 5, p_p: 1, c_s: 19, c_l: 7, c_p: 5, total: 49, final: "NOT SELECTED" },
+    "1003": { name: "Dur e Fishaan", p_s: 28, p_l: 24, p_p: 20, c_s: 27, c_l: 25, c_p: 20, total: 144, final: "SELECTED" },
+    "1004": { name: "Kabir Ali", p_s: 28, p_l: 24, p_p: 19, c_s: 30, c_l: 25, c_p: 20, total: 146, final: "SELECTED" },
+    "1005": { name: "Abdullah Asim", p_s: 30, p_l: 25, p_p: 20, c_s: 30, c_l: 25, c_p: 20, total: 150, final: "SELECTED" },
+    "1006": { name: "Khalida Bibi", p_s: 20, p_l: 12, p_p: 12, c_s: 19, c_l: 17, c_p: 12, total: 92, final: "SELECTED" },
+    "1007": { name: "Numan", p_s: 20, p_l: 10, p_p: 10, c_s: 18, c_l: 11, c_p: 11, total: 80, final: "SELECTED" },
+    "1008": { name: "Ateeqa Habib", p_s: 28, p_l: 22, p_p: 20, c_s: 30, c_l: 25, c_p: 20, total: 145, final: "SELECTED" },
+    "1009": { name: "Kuva Sint", p_s: 1, p_l: 4, p_p: 0, c_s: 2, c_l: 1, c_p: 0, total: 8, final: "NOT SELECTED" },
+    "1010": { name: "Ali Ahmad", p_s: 12, p_l: 10, p_p: 8, c_s: 20, c_l: 12, c_p: 10, total: 72, final: "NOT SELECTED" },
+    "1011": { name: "Haris Ali", p_s: 13, p_l: 17, p_p: 12, c_s: 20, c_l: 15, c_p: 10, total: 87, final: "SELECTED" },
+    "1012": { name: "Asif Ali", p_s: 28, p_l: 25, p_p: 20, c_s: 27, c_l: 25, c_p: 20, total: 145, final: "SELECTED" },
+    "1013": { name: "Hania", p_s: 30, p_l: 18, p_p: 17, c_s: 30, c_l: 14, c_p: 16, total: 125, final: "SELECTED" },
+    "1014": { name: "Shifa Daim", p_s: 30, p_l: 0, p_p: 0, c_s: 30, c_l: 25, c_p: 0, total: 85, final: "NOT SELECTED" },
+    "1015": { name: "Muskan Daniyal", p_s: 14, p_l: 10, p_p: 4, c_s: 17, c_l: 15, c_p: 4, total: 64, final: "NOT SELECTED" },
+    "1016": { name: "Meerab", p_s: 10, p_l: 10, p_p: 20, c_s: 12, c_l: 10, c_p: 20, total: 82, final: "SELECTED" },
+    "1017": { name: "Hassan Ali", p_s: 3, p_l: 0, p_p: 0, c_s: 3, c_l: 2, c_p: 0, total: 8, final: "NOT SELECTED" },
+    "1018": { name: "Atif Ali", p_s: 20, p_l: 15, p_p: 12, c_s: 21, c_l: 19, c_p: 13, total: 100, final: "SELECTED" },
+    "1019": { name: "Shahmeer Ali", p_s: 17, p_l: 17, p_p: 15, c_s: 18, c_l: 19, c_p: 16, total: 102, final: "SELECTED" },
+    "1020": { name: "Daim Ali", p_s: 27, p_l: 24, p_p: 17, c_s: 27, c_l: 24, c_p: 18, total: 137, final: "SELECTED" },
+    "1021": { name: "Danish Ali", p_s: 7, p_l: 2, p_p: 4, c_s: 4, c_l: 2, c_p: 4, total: 23, final: "NOT SELECTED" },
+    "1022": { name: "Saima", p_s: 20, p_l: 15, p_p: 17, c_s: 30, c_l: 22, c_p: 20, total: 124, final: "SELECTED" },
+    "1023": { name: "Gurt Viz", p_s: 8, p_l: 12, p_p: 17, c_s: 8, c_l: 20, c_p: 15, total: 80, final: "NOT SELECTED" },
+    "1024": { name: "Ali Asghar", p_s: 1, p_l: 17, p_p: 1, c_s: 7, c_l: 15, c_p: 4, total: 45, final: "NOT SELECTED" },
+    "1025": { name: "Curtz Villz", p_s: 20, p_l: 17, p_p: 15, c_s: 21, c_l: 18, c_p: 16, total: 107, final: "SELECTED" },
+    "1026": { name: "Ahtasham", p_s: 3, p_l: 2, p_p: 1, c_s: 3, c_l: 1, c_p: 4, total: 14, final: "NOT SELECTED" },
+    "1027": { name: "Habira", p_s: 19, p_l: 10, p_p: 10, c_s: 30, c_l: 25, c_p: 18, total: 112, final: "NOT SELECTED" },
+    "1028": { name: "Aliya", p_s: 0, p_l: 0, p_p: 0, c_s: 0, c_l: 0, c_p: 0, total: 0, final: "NOT SELECTED" },
+    "1029": { name: "Habiba", p_s: 17, p_l: 18, p_p: 15, c_s: 18, c_l: 19, c_p: 16, total: 103, final: "SELECTED" },
+    "1030": { name: "Aqsa", p_s: 17, p_l: 18, p_p: 17, c_s: 15, c_l: 18, c_p: 20, total: 105, final: "SELECTED" },
+    "1031": { name: "Afsha", p_s: 0, p_l: 0, p_p: 0, c_s: 4, c_l: 5, c_p: 1, total: 10, final: "NOT SELECTED" },
+    "1032": { name: "Ali", p_s: 0, p_l: 0, p_p: 0, c_s: 0, c_l: 0, c_p: 0, total: 0, final: "NOT SELECTED" }
+};
+
+function findResult() {
+    const roll = document.getElementById('rollInput').value;
+    const data = database[roll];
+    const card = document.getElementById('resultCard');
+
+    if (data) {
+        document.getElementById('resName').innerText = data.name;
+        document.getElementById('resRoll').innerText = roll;
+        
+        const physTotal = data.p_s + data.p_l + data.p_p;
+        const chemTotal = data.c_s + data.c_l + data.c_p;
+        
+        const marksHtml = `
+            <tr>
+                <td>PHYSICS</td>
+                <td>${data.p_s}</td><td>${data.p_l}</td><td>${data.p_p}</td>
+                <td>${physTotal}</td>
+                <td class="${physTotal >= 33 ? 'status-pass' : 'status-fail'}">${physTotal >= 33 ? 'PASS' : 'FAIL'}</td>
+            </tr>
+            <tr>
+                <td>CHEMISTRY</td>
+                <td>${data.c_s}</td><td>${data.c_l}</td><td>${data.c_p}</td>
+                <td>${chemTotal}</td>
+                <td class="${chemTotal >= 33 ? 'status-pass' : 'status-fail'}">${chemTotal >= 33 ? 'PASS' : 'FAIL'}</td>
+            </tr>
+        `;
+        
+        document.getElementById('marksBody').innerHTML = marksHtml;
+        document.getElementById('grandTotal').innerText = data.total;
+        document.getElementById('overallStatus').innerText = data.final;
+        
+        const badge = document.getElementById('finalBadge');
+        badge.innerText = data.final;
+        badge.className = 'final-badge ' + (data.final === 'SELECTED' ? 'selected' : 'not-selected');
+        
+        card.style.display = 'block';
+    } else {
+        alert("Roll Number not found. Please try 1001 - 1032.");
+        card.style.display = 'none';
+    }
+}
+</script>
+</body>
+</html>
